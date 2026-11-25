@@ -77,13 +77,14 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
   let near = r.root;
   while (!existsSync(near)) near = dirname(near);
   const ledgerRepo = repoOf(near);
-  const ignored = ledgerRepo && git(ledgerRepo.root, 'check-ignore', '-q', join(r.retrospectives, 'history.tsv')) !== undefined;
+  // Ask the worktree that holds the ledger: a PR-mode worktree sits under a path the main checkout ignores.
+  const top = ledgerRepo && (git(near, 'rev-parse', '--show-toplevel') ?? ledgerRepo.root);
+  const ignored = ledgerRepo && git(top, 'check-ignore', '-q', join(r.retrospectives, 'history.tsv')) !== undefined;
   const tracked = ledgerRepo && !ignored;
   console.log(`root: ${r.root}`);
   console.log(`source: ${r.source}${args.includes('--here') ? ' (--here)' : ''}`);
   console.log(`retrospectives: ${r.retrospectives} (${isLedger(r.retrospectives) ? 'exists' : 'missing'})`);
   console.log(`decisions: ${r.decisions} (${existsSync(join(r.decisions, 'README.md')) ? 'exists' : 'missing'})`);
-  const top = tracked ? git(near, 'rev-parse', '--show-toplevel') ?? ledgerRepo.root : undefined;
   const rel = tracked ? relative(top, r.root) || '.' : undefined;
   console.log(`ledger-repo: ${tracked ? ledgerRepo.root : 'none'}`);
   console.log(`relative: ${rel ?? 'none'}`);

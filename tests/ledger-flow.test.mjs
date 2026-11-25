@@ -155,6 +155,20 @@ test('--here in a PR-mode worktree reads and writes the ledger inside that workt
   assert.equal(field(here, 'relative'), '.agent-ledger');
 });
 
+test('a PR-mode worktree under a path the main checkout ignores still counts as a git-tracked ledger', () => {
+  writeFileSync(join(repo, '.gitignore'), '.claude/worktrees/\n');
+  const wt = join(repo, '.claude', 'worktrees', 'retro-z');
+  git(repo, 'worktree', 'add', '-q', '-b', 'retro/z', wt, 'main');
+  try {
+    const out = node([where, '--cwd', wt, '--here']).stdout;
+    assert.equal(field(out, 'root'), join(wt, '.agent-ledger'));
+    assert.equal(field(out, 'ledger-repo'), repo);
+    assert.equal(field(out, 'relative'), '.agent-ledger');
+  } finally {
+    rmSync(join(repo, '.gitignore'));
+  }
+});
+
 test('init never overwrites a decision that already sits in an existing decisions folder', () => {
   const root = join(tmp, 'partial');
   mkdirSync(join(root, 'decisions'), { recursive: true });
