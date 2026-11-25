@@ -1,0 +1,8 @@
+{
+  "name": "7",
+  "version": "0.2.0",
+  "description": "Retrospective, decision and ledger-recall skills that keep lessons, terms and decisions in a ledger per repository or in one personal folder.",
+  "author": { "name": "nkzw-a", "url": "https://github.com/nkzw-a" },
+  "repository": "https://github.com/nkzw-a/7",
+  "license": "MIT"
+}

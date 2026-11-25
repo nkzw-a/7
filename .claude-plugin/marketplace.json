@@ -1,0 +1,13 @@
+{
+  "name": "7",
+  "owner": { "name": "nkzw-a", "url": "https://github.com/nkzw-a" },
+  "description": "nkzw-a's agent skills.",
+  "plugins": [
+    {
+      "name": "7",
+      "source": "./",
+      "description": "Retrospective, decision and ledger-recall skills that keep lessons, terms and decisions in a ledger per repository or in one personal folder.",
+      "version": "0.2.0"
+    }
+  ]
+}
