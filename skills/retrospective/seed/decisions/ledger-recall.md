@@ -28,10 +28,10 @@ PREMISE
 RULE
   R1 MAY       DECISION の frontmatter の about に、glossary の term の id を [<id>, ...] で書く
   R2 MUST      about の先は glossary にある inScheme: term の id にする
-  R3 MUST      3 つの台帳の読み出しは ledger-recall skill の recall.mjs で行い、insight-recall skill は消す
+  R3 MUST      3 つの台帳の読み出しは ledger-recall skill の recall.mjs で行う
   R4 MUST      recall.mjs は次の 4 つの引き方を持つ
 
-    --activity <id>,...   insight を activity とその broader の祖先で引く（insight-recall と同じ）
+    --activity <id>,...   insight を activity とその broader の祖先で引く
     --about <term-id>     用語の定義と partOf・broader の祖先、その用語か祖先を about に持つ insight と DECISION
     --id <id>             どの台帳の id でも、その記録と、出ていく関係・入ってくる関係
     --grep <語>           3 つの台帳の全文検索
@@ -41,11 +41,11 @@ RULE
 
 REJECTED
   X1 台帳ごとに検索の skill を分ける
-     COUNTEREXAMPLE  assignment-rule について学んだ insight と決めた DECISION を、1 回の呼び出しで引けない
+     COUNTEREXAMPLE  feature-flag について学んだ insight と決めた DECISION を、1 回の呼び出しで引けない
   X2 台帳ごとの script を残し、skill の手順で AI がつなぐ
      COUNTEREXAMPLE  --about の祖先のたどり方が insights.mjs と DECISION 側で別々に実装され、片方だけ直ると結果が食い違う
   X3 DECISION と用語をつながず、本文の全文検索で探す
-     COUNTEREXAMPLE  altLabel の「所属ルール」で書かれた DECISION を、assignment-rule の id では引けない
+     COUNTEREXAMPLE  altLabel の「フラグ」で書かれた DECISION を、feature-flag の id では引けない
 
 NON-GOAL
   DECISION から glossary に無い用語を指すこと。用語を足すのは retrospective skill の役目

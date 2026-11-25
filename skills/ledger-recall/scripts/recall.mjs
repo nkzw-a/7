@@ -5,11 +5,27 @@ import { EVENTS, formatCounts, list, loadDir, loadHistory, splitList, tally } fr
 import { isLedger, resolveRoot } from '../../retrospective/scripts/where.mjs';
 
 const args = process.argv.slice(2);
+const VALUED = ['dir', 'root', 'activity', 'about', 'id', 'grep'];
+const FLAGS = ['here', 'list', 'all'];
+for (let i = 0; i < args.length; i++) {
+  const name = args[i].replace(/^--/, '');
+  if (!args[i].startsWith('--') || (!VALUED.includes(name) && !FLAGS.includes(name))) {
+    console.error(`unknown argument: ${args[i]}. Options: ${[...VALUED.map((v) => `--${v} <value>`), ...FLAGS.map((f) => `--${f}`)].join(', ')}`);
+    process.exit(2);
+  }
+  if (VALUED.includes(name)) {
+    if (!args[i + 1] || args[i + 1].startsWith('--')) {
+      console.error(`--${name} needs a value`);
+      process.exit(2);
+    }
+    i++;
+  }
+}
 const opt = (name) => {
   const i = args.indexOf(`--${name}`);
   return i >= 0 ? args[i + 1] : undefined;
 };
-const found = opt('dir') ? { retrospectives: opt('dir'), source: '--dir' } : resolveRoot();
+const found = opt('dir') ? { retrospectives: opt('dir'), source: '--dir' } : resolveRoot({ root: opt('root'), here: args.includes('--here') });
 if (!isLedger(found.retrospectives)) {
   console.error(`ledger not found at ${found.retrospectives} (${found.source}). Run the retrospective skill once, or pass --dir <retrospectives dir> / set AGENT_LEDGER_DIR.`);
   process.exit(2);

@@ -14,6 +14,9 @@ export const SPEC = {
   },
 };
 
+export const RETRO_SECTIONS = ['## Activities', '## 既存 insight の採点', '## 次のタスクへの insight', '## Terminology / Ontology'];
+export const missingSections = (text) => RETRO_SECTIONS.filter((h) => !text.split('\n').some((l) => l.trim() === h));
+
 export const HISTORY_HEADER = 'retro\tinsight\tevent';
 export const SCORES = ['効いた', '失敗', '不要', '場面なし'];
 export const ENDINGS = ['encode', 'アーカイブ'];

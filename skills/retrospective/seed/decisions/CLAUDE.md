@@ -267,10 +267,10 @@ DEFINE
 RULE
   R1 MAY       DECISION の frontmatter の about に、glossary の term の id を [<id>, ...] で書く
   R2 MUST      about の先は glossary にある inScheme: term の id にする
-  R3 MUST      3 つの台帳の読み出しは ledger-recall skill の recall.mjs で行い、insight-recall skill は消す
+  R3 MUST      3 つの台帳の読み出しは ledger-recall skill の recall.mjs で行う
   R4 MUST      recall.mjs は次の 4 つの引き方を持つ
 
-    --activity <id>,...   insight を activity とその broader の祖先で引く（insight-recall と同じ）
+    --activity <id>,...   insight を activity とその broader の祖先で引く
     --about <term-id>     用語の定義と partOf・broader の祖先、その用語か祖先を about に持つ insight と DECISION
     --id <id>             どの台帳の id でも、その記録と、出ていく関係・入ってくる関係
     --grep <語>           3 つの台帳の全文検索

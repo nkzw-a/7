@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
-import { ENDINGS, HISTORY_HEADER, SCORES, historyPath, loadHistory, parseFile, parseListRecords, serialize, sourceIds } from './ledger.mjs';
+import { ENDINGS, HISTORY_HEADER, SCORES, historyPath, loadHistory, parseFile, parseListRecords, serialize, sourceIds, missingSections } from './ledger.mjs';
 
 const retro = process.argv[2];
 if (!retro) {
@@ -15,6 +15,15 @@ const SECTIONS = {
   insight: /^## 次のタスクへの insight/,
   term: /^## Terminology/,
 };
+if (!existsSync(retro)) {
+  console.error(`not found: ${retro}`);
+  process.exit(2);
+}
+const missing = missingSections(readFileSync(retro, 'utf8'));
+if (missing.length) {
+  console.error(`${retro}: missing ${missing.map((h) => `"${h}"`).join(', ')}; nothing written. Run check-glossary.mjs first.`);
+  process.exit(1);
+}
 const DROP = new Set(['証跡', '台帳との差分', '判断', '判定', '出来事', '出典']);
 const MEANING = ['when', 'do', 'because'];
 

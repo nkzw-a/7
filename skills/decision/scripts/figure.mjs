@@ -19,6 +19,7 @@ export function textWidth(s, size, mono = false) {
 export class Figure {
   constructor(id, { title, height, width = WIDTH }) {
     if (!title) throw new Error(`${id}: a figure needs a title (one sentence of what it shows)`);
+    if (!(height > 0)) throw new Error(`${id}: a figure needs a height (the viewBox height in px)`);
     Object.assign(this, { id, title, height, width, lines: [], shapes: [], taken: [] });
   }
 
@@ -90,7 +91,7 @@ export class Figure {
   arrow(points, { kind = '', label } = {}) {
     for (const [x, y] of points) this.#fit('arrow point', x, y, 0, 0);
     const d = points.map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`).join(' ');
-    this.lines.push(`<path d="${d}" class="${LINE[kind]}" marker-end="url(#${this.id}-m${kind || 'mu'})"/>`);
+    this.lines.push(`<path d="${d}" class="${LINE[kind]}" marker-end="url(#@ID@-m${kind || 'mu'})"/>`);
     if (!label) return;
     const segLen = (i) => Math.hypot(points[i + 1][0] - points[i][0], points[i + 1][1] - points[i][1]);
     let best = 0;
@@ -120,13 +121,13 @@ export class Figure {
     return { bottom: y + 28 + rows.length * (rowH + 8) };
   }
 
-  svg() {
-    const marker = (k) => `<marker id="${this.id}-m${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="${HEAD[k === 'mu' ? '' : k]}"/></marker>`;
+  svg(prefix = this.id) {
+    const marker = (k) => `<marker id="${prefix}-m${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="${HEAD[k === 'mu' ? '' : k]}"/></marker>`;
     return [
-      `<svg viewBox="0 0 ${this.width} ${this.height}" role="img" aria-labelledby="${this.id}-t">`,
-      `<title id="${this.id}-t">${esc(this.title)}</title>`,
+      `<svg viewBox="0 0 ${this.width} ${this.height}" role="img" aria-labelledby="${prefix}-t">`,
+      `<title id="${prefix}-t">${esc(this.title)}</title>`,
       `<defs>${['mu', 'ink', 'ok', 'ng'].map(marker).join('')}</defs>`,
-      ...this.lines,
+      ...this.lines.map((l) => l.replaceAll('@ID@', prefix)),
       ...this.shapes,
       '</svg>',
     ].join('\n');
@@ -134,5 +135,6 @@ export class Figure {
 }
 
 export function writeFigure(path, figures) {
-  writeFileSync(path, `${figures.map((f) => f.svg()).join('\n')}\n`);
+  const svgs = figures.map((f, i) => f.svg(figures.length > 1 ? `${f.id}-${i + 1}` : f.id));
+  writeFileSync(path, `${svgs.join('\n')}\n`);
 }

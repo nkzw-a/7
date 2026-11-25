@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 const args = process.argv.slice(2);
 const path = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--tag');
@@ -11,24 +11,32 @@ if (!path) {
   console.error('usage: node digest.mjs <transcript.jsonl[.zst]> [--thinking] [--tag <session-tag>]');
   process.exit(2);
 }
+if (!existsSync(path)) {
+  console.error(`transcript not found: ${path}`);
+  process.exit(2);
+}
 
 const oneLine = (s, n) => {
   const t = String(s ?? '').replace(/\s+/g, ' ').trim();
   return t.length > n ? `${t.slice(0, n)}…` : t;
+};
+const clip = (s, n) => {
+  const t = String(s ?? '').replace(/\s+/g, ' ').trim();
+  return /^[~/.]\S*$/.test(t) && t.length > n ? `…${t.slice(-n)}` : oneLine(t, n);
 };
 const textOf = (c) =>
   typeof c === 'string' ? c : Array.isArray(c) ? c.filter((b) => b.type === 'text' || b.type === 'input_text' || b.type === 'output_text').map((b) => b.text).join('\n') : '';
 const ARTIFACT = /Published (\S+) at (https:\/\/claude\.ai\/(?:code\/)?artifact\/[\w-]+)/;
 
 const toolSummary = (name, input = {}) => {
-  const pick = input.description ?? input.command ?? input.cmd ?? input.file_path ?? input.skill ?? input.pattern ?? input.url ?? input.query ?? input.prompt;
+  const pick = input.command ?? input.cmd ?? input.file_path ?? input.path ?? input.skill ?? input.pattern ?? input.url ?? input.query ?? input.description ?? input.prompt;
   if (Array.isArray(input.todos)) {
     const c = {};
     for (const t of input.todos) c[t.status] = (c[t.status] ?? 0) + 1;
     return `${name} ${Object.entries(c).map(([k, v]) => `${k}:${v}`).join(' ')}`;
   }
   if (input.status) return `${name} ${input.status} ${oneLine(input.subject ?? input.taskId ?? '', 120)}`;
-  return `${name}${pick ? ` ${oneLine(pick, 160)}` : ''}`;
+  return `${name}${pick ? ` ${clip(pick, 240)}` : ''}`;
 };
 
 process.stdout.on('error', (e) => { if (e.code === 'EPIPE') process.exit(0); throw e; });
@@ -39,7 +47,14 @@ const isCodex = rows.some((r) => r?.type === 'session_meta');
 // 新しい Codex（Orca 経由を含む）は発話を event_msg に出さず、response_item の message にだけ書く
 const codexMessagesInEvents = rows.some((r) => r?.type === 'event_msg' && (r.payload?.type === 'user_message' || r.payload?.type === 'agent_message'));
 const CODEX_INJECTED = /^\s*(# AGENTS\.md instructions|<environment_context|<permissions|<user_instructions|<skill>|<turn_aborted)/;
-const ts = (r) => (r.timestamp ?? '').slice(11, 19);
+const pad = (n) => String(n).padStart(2, '0');
+const localTime = (iso, withDate) => {
+  const d = new Date(iso ?? '');
+  if (Number.isNaN(d.getTime())) return '';
+  const time = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  return withDate ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${time}` : time;
+};
+const ts = (r) => localTime(r.timestamp ?? r.payload?.timestamp);
 const out = (n, r, kind, text) => console.log(`${prefix}L${n} ${ts(r)} ${kind}${text ? ` ${text}` : ''}`);
 
 const questionLines = new Map();
@@ -73,7 +88,7 @@ function claude(r, n, toolNames) {
         else emitQuestionResult(n, r, b.tool_use_id, t);
         const a = ARTIFACT.exec(t);
         if (a) out(n, r, 'ARTIFACT', `${a[2]} source=${a[1]}`);
-        if (toolNames.get(b.tool_use_id) === 'Agent' && !b.is_error && !t.startsWith('Async agent launched')) out(n, r, 'AGENT-RESULT', oneLine(t, 600));
+        if (['Agent', 'Task'].includes(toolNames.get(b.tool_use_id)) && !b.is_error && !t.startsWith('Async agent launched')) out(n, r, 'AGENT-RESULT', oneLine(t, 600));
       }
     }
     const t = textOf(c);
@@ -130,6 +145,8 @@ function codex(r, n) {
   }
 }
 
+const first = rows.find((r) => r?.timestamp ?? r?.payload?.timestamp);
+if (first) console.log(`# ${prefix || 'root:'} start ${localTime(first.timestamp ?? first.payload?.timestamp, true)} (local time)`);
 const toolNames = new Map();
 rows.forEach((r, i) => {
   if (!r) return;

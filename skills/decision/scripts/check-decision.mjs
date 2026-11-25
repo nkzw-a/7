@@ -2,7 +2,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ID_RE, INSIGHT_LISTS, RELATIONS, SCALARS, SECTIONS, STRENGTHS, TERM_LISTS, findDir, figureRefs, glossaryTerms, itemKeys, items, load, parse, readInsights, sections, withLedger } from './ledger.mjs';
+import { ID_RE, INSIGHT_LISTS, decisionRefs, RELATIONS, SCALARS, SECTIONS, STRENGTHS, TERM_LISTS, findDir, figureRefs, glossaryTerms, itemKeys, items, load, parse, readInsights, sections, withLedger } from './ledger.mjs';
 
 const STATUSES = ['proposed', 'agreed', 'superseded'];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -67,10 +67,10 @@ export function check(rec, ids, terms, insights) {
   }
 
   L.forEach((t, i) => {
-    const m = /\b(?:SOURCE|BY)\s+(.*)$/.exec(t);
+    const m = /(?<!VERIFY )\b(?:SOURCE|BY)\s+(.*)$/.exec(t);
     if (!m) return;
-    for (const tok of m[1].split(/[\s,、（）()]+/))
-      if (ID_RE.test(tok) && !ids.has(tok)) err('unknown-ref', i, `"${tok}" is not a decision in the ledger`);
+    for (const tok of decisionRefs(m[1].replace(/[（(][^）)]*[）)]/g, ' ')))
+      if (!ids.has(tok)) err('unknown-ref', i, `"${tok}" is not a decision in the ledger`);
   });
   return errs;
 }
@@ -117,7 +117,7 @@ export function checkFigures(dir) {
     const bad = /<script|writing-mode|\son[a-z]+=/i.exec(text);
     if (bad) at('figure-forbidden', `${bad[0].trim()} is not allowed in a figure`);
     for (const [, id] of text.matchAll(/\bid="([^"]+)"/g)) {
-      if (seenIds.has(id)) at('figure-duplicate-id', `id "${id}" is also used in ${seenIds.get(id)}; prefix ids with the DECISION id`);
+      if (seenIds.has(id)) at('figure-duplicate-id', `id "${id}" is ${seenIds.get(id) === f ? 'used twice in this file' : `also used in ${seenIds.get(id)}`}; start ids with the DECISION id (figure.mjs numbers several svgs for you)`);
       else seenIds.set(id, f);
     }
     const rec = existsSync(md) ? parse(md) : null;
@@ -166,8 +166,15 @@ if (!dir) {
   console.error('usage: check-decision.mjs <ledger or draft dir> [--ledger <decisions dir>]');
   process.exit(2);
 }
+if (ledgerArg && !findDir(ledgerArg)) {
+  console.error(`--ledger ${ledgerArg} does not exist`);
+  process.exit(2);
+}
 const recs = load(dir);
 const ledgerDir = ledgerArg ? findDir(ledgerArg) : dir;
-const n = report(recs, withLedger(recs, ledgerArg && ledgerDir), glossaryTerms(ledgerDir), readInsights(ledgerDir), checkFigures(dir));
+const terms = glossaryTerms(ledgerDir);
+if (!terms && recs.some((r) => r.meta.about.length || r.meta.informedBy.length))
+  console.error(`note: about / informedBy were not checked: no retrospectives/ next to ${ledgerDir}. Pass --ledger <decisions dir>.`);
+const n = report(recs, withLedger(recs, ledgerArg && ledgerDir), terms, readInsights(ledgerDir), checkFigures(dir));
 console.log(`${dir}: ${recs.length} decisions, ${n} problems`);
 process.exit(n ? 1 : 0);

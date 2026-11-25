@@ -14,7 +14,7 @@ DEFINE
 
 PREMISE
   P1 FACT  retrospective の台帳は、insight と用語を kebab-case の英語の id で持ち、改名しても id を変えない
-           SOURCE ~/.agents/skills/retrospective/SKILL.md
+           SOURCE retrospective skill の SKILL.md
   P2 FACT  見出し行に連番を入れた形（DECISION D-003  予約語は…）を、ユーザーが読みにくいと判断した
            SOURCE 2026-11-18 のユーザーとの議論
 

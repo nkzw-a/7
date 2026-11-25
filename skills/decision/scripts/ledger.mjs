@@ -4,7 +4,14 @@ import { resolveRoot } from '../../retrospective/scripts/where.mjs';
 
 export const SECTIONS = ['DEFINE', 'AVOID', 'PREMISE', 'RULE', 'THEOREM', 'PROOF', 'INVARIANT', 'CONTRACT', 'CASES', 'SCENARIO', 'REJECTED', 'NON-GOAL', 'OPEN', 'NOTE'];
 export const STRENGTHS = ['MUST NOT', 'SHOULD NOT', 'MUST', 'SHOULD', 'MAY'];
-export const ID_RE = /^[a-z][a-z0-9]*(-[a-z0-9]+)+$/;
+export const ID_RE = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
+const REF_RE = /^[a-z][a-z0-9]*(-[a-z0-9]+)+$/;
+const REF_TOKEN = /^(?:[a-z][a-z0-9]*(?:-[a-z0-9]+)*|[PRTXO]\d+|\d+(?:\.\d+)*\.?|[A-Z][A-Z-]*)$/;
+// Only a SOURCE / BY that is nothing but references is checked; prose such as "code-reviewer の報告" is left alone.
+export const decisionRefs = (rest) => {
+  const toks = rest.split(/[\s,、]+/).filter(Boolean);
+  return toks.length && toks.every((t) => REF_TOKEN.test(t)) ? toks.filter((t) => REF_RE.test(t)) : [];
+};
 
 export function findDir(explicit) {
   const dir = resolve(explicit ?? resolveRoot().decisions);

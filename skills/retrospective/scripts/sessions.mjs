@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, realpathSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 
@@ -9,10 +9,30 @@ if (!root) {
   console.error('usage: node sessions.mjs <root-transcript.jsonl[.zst]>');
   process.exit(2);
 }
+if (!existsSync(root)) {
+  console.error(`transcript not found: ${root}`);
+  process.exit(2);
+}
 
 const read = (p) => (p.endsWith('.zst') ? execFileSync('zstd', ['-dc', p], { maxBuffer: 1 << 30 }).toString('utf8') : readFileSync(p, 'utf8'));
+const firstLine = (p) => {
+  if (p.endsWith('.zst')) return read(p).split('\n', 1)[0];
+  const fd = openSync(p, 'r');
+  const chunks = [];
+  try {
+    const buf = Buffer.alloc(1 << 16);
+    for (let n; (n = readSync(fd, buf)) > 0; ) {
+      const nl = buf.subarray(0, n).indexOf(10);
+      chunks.push(Buffer.from(buf.subarray(0, nl < 0 ? n : nl)));
+      if (nl >= 0) break;
+    }
+  } finally {
+    closeSync(fd);
+  }
+  return Buffer.concat(chunks).toString('utf8');
+};
 const firstJson = (p) => {
-  const line = read(p).split('\n', 1)[0];
+  const line = firstLine(p);
   try { return JSON.parse(line); } catch { return null; }
 };
 const walk = (dir, keep) => {

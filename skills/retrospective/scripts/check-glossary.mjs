@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
-import { EVENTS, HISTORY_HEADER, SCORES, SPEC, historyPath, list, loadDir, loadHistory, parseListRecords, tally } from './ledger.mjs';
+import { EVENTS, HISTORY_HEADER, SCORES, SPEC, historyPath, list, loadDir, loadHistory, parseListRecords, tally, missingSections } from './ledger.mjs';
 
 const targets = process.argv.slice(2);
 if (!targets.length) {
@@ -258,6 +258,10 @@ for (const target of targets) {
     checkHistory(dir, rows, header, ledgerInsights);
     warnActiveCap(insights, glossary, history);
     continue;
+  }
+  for (const h of missingSections(readFileSync(target, 'utf8'))) {
+    bad++;
+    console.log(`${target}: missing section "${h}" (write it exactly; an empty section is fine)`);
   }
   const own = parseListRecords(target, /^## Terminology/);
   const byId = new Map(glossary.map((r) => [r.fields.get('id'), r]));

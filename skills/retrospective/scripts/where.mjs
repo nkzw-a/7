@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, isAbsolute, join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const CONFIG_FILE = '.agent-ledger.json';
@@ -28,15 +28,31 @@ export function repoOf(cwd) {
   return { root, baseBranch: head?.replace(/^origin\//, '') ?? git(root, 'branch', '--show-current') };
 }
 
-export function resolveRoot({ root, cwd = process.cwd(), env = process.env } = {}) {
+function readConfig(path) {
+  try {
+    return JSON.parse(readFileSync(path, 'utf8')).dir;
+  } catch (e) {
+    console.error(`${path}: ${e.message}. Expected {"dir": "<path>"}`);
+    process.exit(2);
+  }
+}
+
+// here: keep the ledger's place relative to the repo, but inside the worktree that holds cwd (a PR-mode worktree).
+export function resolveRoot({ root, cwd = process.cwd(), env = process.env, here = false } = {}) {
   const repo = repoOf(cwd);
-  const pick = (path, source) => ({ root: resolve(path), source, repo, ...paths(resolve(path)) });
+  const pick = (path, source) => {
+    let abs = resolve(cwd, path);
+    const rel = repo && relative(repo.root, abs);
+    const inRepo = rel !== undefined && rel !== '' && !rel.startsWith('..') && !isAbsolute(rel);
+    if (here && inRepo) abs = join(git(cwd, 'rev-parse', '--show-toplevel') ?? repo.root, rel);
+    return { root: abs, source, repo, relative: inRepo ? rel : undefined, ...paths(abs) };
+  };
   if (root) return pick(root, '--root');
   if (env[ENV]) return pick(env[ENV], ENV);
   if (repo) {
     const config = join(repo.root, CONFIG_FILE);
     if (existsSync(config)) {
-      const configured = JSON.parse(readFileSync(config, 'utf8')).dir;
+      const configured = readConfig(config);
       if (configured) return pick(isAbsolute(configured) ? configured : join(repo.root, configured), config);
     }
     return pick(join(repo.root, DEFAULT_SUBDIR), 'default (repo)');
@@ -55,14 +71,15 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
     console.error(`--cwd ${cwd} does not exist. Pass a checkout of the same repo that still exists.`);
     process.exit(2);
   }
-  const r = resolveRoot({ root: opt('root'), cwd });
+  const r = resolveRoot({ root: opt('root'), cwd, here: args.includes('--here') });
   let near = r.root;
   while (!existsSync(near)) near = dirname(near);
   const ledgerRepo = repoOf(near);
   const ignored = ledgerRepo && git(ledgerRepo.root, 'check-ignore', '-q', join(r.retrospectives, 'history.tsv')) !== undefined;
   const tracked = ledgerRepo && !ignored;
   console.log(`root: ${r.root}`);
-  console.log(`source: ${r.source}`);
+  console.log(`source: ${r.source}${args.includes('--here') ? ' (--here)' : ''}`);
+  console.log(`relative: ${r.relative ?? 'none (outside the repo)'}`);
   console.log(`retrospectives: ${r.retrospectives} (${isLedger(r.retrospectives) ? 'exists' : 'missing'})`);
   console.log(`decisions: ${r.decisions} (${existsSync(join(r.decisions, 'README.md')) ? 'exists' : 'missing'})`);
   console.log(`ledger-repo: ${tracked ? ledgerRepo.root : 'none'}`);

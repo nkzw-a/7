@@ -33,8 +33,10 @@ node <skills-dir>/ledger-recall/scripts/recall.mjs <option>
 | `--grep <語>` | 3 つの台帳の全文検索。用語は別名（`altLabel` / `hiddenLabel`）でも当たる。`--activity` と一緒なら insight の `when` / `do` / `because` だけを探す |
 | `--list` | 有効な insight を 1 行ずつ（id・状態・activity・do）。直近 3 回の採点が `場面なし` の insight には印が付く |
 | `--all` | 読み出しから外した insight（encode 済み・アーカイブ）と superseded の DECISION も出す |
+| `--here` | PR モードの worktree の中から、その worktree の台帳を読む（無いと main checkout の台帳を読む） |
+| `--root <path>` / `--dir <path>` | 台帳の場所を直接渡す（`--root` は `<ROOT>`、`--dir` は `<ROOT>/retrospectives`） |
 
-存在しない activity・用語・id を渡すと exit 2 で止まる。
+存在しない activity・用語・id、知らない option、値の無い option を渡すと exit 2 で止まる。script は Node.js 22 以上で動く。
 
 insight の状態（仮説・確認済み・アーカイブ候補・encode 済み・アーカイブ）は `history.tsv` から導く。`history.tsv` は全部読まない。1 件の出来事は `--id` で見る。
 

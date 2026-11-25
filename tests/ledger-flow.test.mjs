@@ -145,3 +145,62 @@ RULE
   assert.match(readFileSync(page, 'utf8'), /id="sample-choice">\s*<header>[\s\S]*?<\/header>\s*<figure class="fig" id="sample-choice-fig" aria-label="sample-choice の図">\s*<svg viewBox="0 0 760 120">/,
     'the recorded figure must reach the ledger and sit under its card header');
 });
+
+test('--here in a PR-mode worktree reads and writes the ledger inside that worktree, not the main checkout', () => {
+  const prWt = join(tmp, 'pr-wt');
+  git(repo, 'worktree', 'add', '-q', prWt, '-b', 'retro/x');
+  assert.equal(field(node([where, '--cwd', prWt]).stdout, 'root'), join(repo, '.agent-ledger'));
+  const here = node([where, '--cwd', prWt, '--here']).stdout;
+  assert.equal(field(here, 'root'), join(prWt, '.agent-ledger'));
+  assert.equal(field(here, 'relative'), '.agent-ledger');
+});
+
+test('init never overwrites a decision that already sits in an existing decisions folder', () => {
+  const root = join(tmp, 'partial');
+  mkdirSync(join(root, 'decisions'), { recursive: true });
+  writeFileSync(join(root, 'decisions', 'strength-words.md'), 'mine\n');
+  const r = node([init, root]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(readFileSync(join(root, 'decisions', 'strength-words.md'), 'utf8'), 'mine\n');
+  assert.equal(node([init, root]).status, 0, 'a second init must not fail on the AGENTS.md link');
+});
+
+test('a RETRO with a mistyped section heading is rejected instead of silently writing nothing', () => {
+  const ledger = join(repo, '.agent-ledger', 'retrospectives');
+  const retro = join(ledger, '2026-01-16-typo.md');
+  writeFileSync(retro, '# typo\n\n## Activities\n\n## 既存 insight の採点\n\n## 次のタスクの insight\n\n### x\n- id: x\n- 判断: 採用\n\n## Terminology / Ontology\n');
+  try {
+    assert.match(node([check, retro]).stdout, /missing section "## 次のタスクへの insight"/);
+    const applied = node([apply, retro]);
+    assert.equal(applied.status, 1);
+    assert.match(applied.stderr, /nothing written/);
+  } finally {
+    rmSync(retro);
+  }
+});
+
+test('prose after SOURCE that merely contains a hyphenated word is not reported as a missing decision', () => {
+  const draft = join(tmp, 'prose-draft');
+  mkdirSync(draft);
+  writeFileSync(join(draft, 'prose-source.md'), `---
+id: prose-source
+status: proposed
+---
+
+\`\`\`text
+DECISION 一時ファイルは作業フォルダの中に置く
+
+PREMISE
+  P1 FACT  レビューで、作業フォルダの外に置いた一時ファイルが残っていた
+           SOURCE code-reviewer の報告
+  P2 FACT  別の DECISION を出典にした
+           SOURCE missing-decision
+
+RULE
+  R1 MUST  一時ファイルは作業フォルダの中に置く
+\`\`\`
+`);
+  const out = node([decision('check-decision'), draft]).stdout;
+  assert.doesNotMatch(out, /"code-reviewer"/);
+  assert.match(out, /"missing-decision" is not a decision/);
+});

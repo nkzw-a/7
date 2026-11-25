@@ -8,7 +8,7 @@ license: MIT
 
 終わったセッションを証跡ベースで振り返り、次のタスクに効く学び・知識・用語を台帳（以下 `<LEDGER>`）に残す。セッションを動かした LLM・ツールは問わない。pstack 等の特定スキルの有無にも依存しない。
 
-`<skill-dir>` はこの SKILL.md があるフォルダ（Claude Code なら `~/.claude/skills/retrospective`、Codex なら `~/.agents/skills/retrospective`）。
+`<skill-dir>` はこの SKILL.md があるフォルダ（Claude Code なら `~/.claude/skills/retrospective`、Codex なら `~/.agents/skills/retrospective`）。script は Node.js 22 以上で動く。`decision`・`ledger-recall` の skill を同じフォルダに入れておく。
 
 ## 準備（最初に実行する）
 
@@ -27,7 +27,7 @@ PR モードでは、どの retro も `history.tsv` の末尾に行を足すの�
    | その他 | ユーザーに export（JSONL かテキスト）の path をもらう | — |
 
    - 候補が複数ある時は digest の冒頭を見て、最初の USER 行が今のセッションと一致するものを選ぶ。
-   - 自分で探す時は他プロジェクトのディレクトリを読まない（無関係な私的会話が混ざる）。ユーザーが path を渡した時は、どのプロジェクトのものでもそれを使う。
+   - 自分で探す時は他プロジェクトのディレクトリを読まない（無関係な私的会話が混ざる）。ユーザーが path を渡した時は、どのプロジェクトのものでもそれを使う。`sessions.mjs` は Codex の rollout を日付で絞り、各ファイルの 1 行目（`session_meta` の `cwd`）だけを読んで同じ worktree のものを選ぶ。本文は読まない。
 2. **子セッション**: サブエージェント・orchestration の worker。探し方は「セッションツリー」節。
 3. **作業記録（あれば）**
    - 対象セッションの work dir（transcript の `cwd`）の `decisions.tsv`、`.audit/*.tsv`、`todo.md`（`skip:` 行を含む）、`handover/`
@@ -72,7 +72,9 @@ node <skill-dir>/scripts/digest.mjs <child-transcript> --tag s1 >> <scratchpad>/
 ```
 
 - Claude Code と Codex の JSONL を自動判別する。`.zst` は `zstd` コマンドで展開して読む（無い PC では `brew install zstd`）。
-- 1 行 1 イベントで `[<tag>:]L<行番号> <時刻> <種別> <要約>` を出す。root には tag を付けない。証跡は `L120`（root）や `s1:L42`（子）の形でそのまま使う。
+- 各セッションの先頭に `# <tag> start YYYY-MM-DD HH:MM:SS (local time)` の行を出し、その後 1 行 1 イベントで `[<tag>:]L<行番号> <時刻> <種別> <要約>` を出す。時刻はこの PC のローカル時刻。root には tag を付けない。証跡は `L120`（root）や `s1:L42`（子）の形でそのまま使う。
+- `TOOL` 行の要約は、Bash ならコマンド、Write / Edit なら path（長い path は末尾を残して頭を省く）。
+- 成功した tool の結果は digest に出ない。結果を証跡にする時は、その tool を呼んだ `TOOL` 行の番号を使い、中身は `sed -n '<L>p' <transcript> | jq` で raw から読む。
 - 種別は次のとおり。
   - `USER` / `USER(mid-turn)`（作業中に割り込んだユーザー発話）/ `NOTIFY`（バックグラウンド完了通知。サブエージェントの報告もここに出る）
   - `ASSISTANT` / `TOOL` / `ERROR`
@@ -158,7 +160,7 @@ node <skill-dir>/../ledger-recall/scripts/recall.mjs --dir <LEDGER> --activity <
 
 ### 回ごとの記録
 
-`<LEDGER>/YYYY-MM-DD-{kebab-slug}.md` を 1 ファイル書く（以下 RETRO）。HTML は作らない。日付は対象セッションの最初の USER 行の日付。
+`<LEDGER>/YYYY-MM-DD-{kebab-slug}.md` を 1 ファイル書く（以下 RETRO）。HTML は作らない。日付は digest の先頭の `# root: start` 行の日付（ローカル時刻）。
 
 中身（この順）:
 
@@ -323,6 +325,18 @@ related: [rollout]
    - do: ローカルで撮ったスクショを PR に貼ってから出す
    - because: 画面を確認できないレビュアーに差し戻された
    - 証跡: L120
+   - 台帳との差分: 新規
+   ```
+   用語は見出しを `English name / 日本語名` にし、定義も 1 行ずつで書く。
+   ```markdown
+   ### Feature Flag / フィーチャーフラグ
+   - id: feature-flag
+   - inScheme: term
+   - altLabel: flag, フラグ
+   - broader: configuration
+   - Definition: A switch that turns a feature on or off without a deploy.
+   - 定義: デプロイせずに機能のオン・オフを切り替える設定。
+   - 証跡: L42
    - 台帳との差分: 新規
    ```
 3. RETRO を書き終えたら、ユーザーに 3 節のレビューを頼んで止まる。候補・採点ごとに 採用 / 修正 / 却下 を聞く。

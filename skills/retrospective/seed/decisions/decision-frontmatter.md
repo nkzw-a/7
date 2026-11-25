@@ -21,7 +21,7 @@ PREMISE
            SOURCE 2026-11-18 のユーザーとの議論
   P2 FACT  retrospective の glossary は frontmatter に id と関係
            （partOf・related・dependsOn・broader）を書いている
-           SOURCE ~/.agents/skills/retrospective/SKILL.md
+           SOURCE retrospective skill の SKILL.md
 
 RULE
   R1 MUST      ファイルの先頭に --- で囲んだ frontmatter を置き、その後に ```text の囲みを 1 つ置く

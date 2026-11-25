@@ -10,13 +10,15 @@ license: MIT
 
 | 段 | 置き場所 | すること |
 |:---|:---|:---|
-| 下書き | `~/.claude/decisions/<YYYY-MM-DD>-<slug>/<ID>.md`（台帳の外） | 議論しながら書く・直す |
+| 下書き | `<home>/decisions/<YYYY-MM-DD>-<slug>/<ID>.md`（台帳の外） | 議論しながら書く・直す |
 | 議論 | 下書きから生成した、この作業だけの Artifact | ユーザーが読んでコメント・annotate する |
 | 台帳化 | `<ROOT>/decisions/<ID>.md` | ユーザーが許可した ID だけを写す（PR か直接か） |
 
 Artifact は生成物で、議論の場。台帳に書くのは、ユーザーがその ID について台帳化を許可した後だけ。
 
-`<skill-dir>` はこの SKILL.md があるフォルダ。`retrospective` と `ledger-recall` の skill を同じフォルダに入れておく（台帳の場所の解決と insight の読み出しに使う）。
+`<home>` は使っている agent の設定フォルダ（Claude Code なら `${CLAUDE_CONFIG_DIR:-~/.claude}`、Codex なら `${CODEX_HOME:-~/.codex}`。それ以外はユーザーに聞く）。下書きと生成したページは repo の外のここに置く。
+
+`<skill-dir>` はこの SKILL.md があるフォルダ。script は Node.js 22 以上で動く。`retrospective` と `ledger-recall` の skill を同じフォルダに入れておく（台帳の場所の解決と insight の読み出しに使う）。
 
 ## 書き方の正本
 
@@ -43,7 +45,7 @@ status が proposed のものは、まだ変わりうる。
 ## 準備
 
 1. 台帳（以下 `<ledger>`）を決める。`<skill-dir>/../retrospective/LEDGER.md` の 1 を実行し、出力の `decisions:` を `<ledger>` にする。`missing` なら LEDGER.md の 3 で作ってよいか聞く（記法を決めている DECISION と早見表が入る）。書き込み方（PR か直接か）は 9 の台帳化の時に決める。
-2. この作業の下書きフォルダ（以下 `<draft>`）`~/.claude/decisions/<YYYY-MM-DD>-<slug>/` と、ページの名前（`--title`）を決める。日付は作業を始めた日、slug は作業の内容。前の作業の下書きを続けるときは、そのフォルダを使う。
+2. この作業の下書きフォルダ（以下 `<draft>`）`<home>/decisions/<YYYY-MM-DD>-<slug>/` と、ページの名前（`--title`）を決める。日付は作業を始めた日、slug は作業の内容。前の作業の下書きを続けるときは、そのフォルダを使う。
 3. 台帳を検査して、今の件数と問題が無いことを見る。
    ```bash
    node <skill-dir>/scripts/check-decision.mjs <ledger>
@@ -51,12 +53,13 @@ status が proposed のものは、まだ変わりうる。
 
 ## 進め方
 
-### 1. insight を読み出す（`decision-recall-insights`）
+### 1. insight を読み出す
 
-事実を集める前に、決める作業で効いた過去の insight を引く。決める対象の用語が glossary にあれば `--about` も付ける。
+事実を集める前に、決める作業で効いた過去の insight を引く。`--activity` には `decision-recording` と、決める対象の作業の activity（実装の方針なら `implementation`、画面なら `ui-design` など）を並べる。決める対象の用語が glossary にあれば、`--about` は別に引く（`--activity` と一緒に渡すと、その activity の insight に絞られてしまう）。
 
 ```bash
-node <skill-dir>/../ledger-recall/scripts/recall.mjs --activity decision-recording [--about <term-id>]
+node <skill-dir>/../ledger-recall/scripts/recall.mjs --activity decision-recording,<対象の activity>
+node <skill-dir>/../ledger-recall/scripts/recall.mjs --about <term-id>
 ```
 
 - 出た insight ごとに `when` が今に当てはまるかを判断し、当てはまるものは `do` に従う。
@@ -96,7 +99,7 @@ node <skill-dir>/../ledger-recall/scripts/recall.mjs --activity decision-recordi
 ```bash
 node <skill-dir>/scripts/check-decision.mjs <draft> --ledger <ledger>
 node <skill-dir>/scripts/render.mjs --dir <draft> --ledger <ledger> --title "<ページの名前>" \
-  --out ~/.claude/docs/decisions/<YYYY-MM-DD>-<slug>.html
+  --out <home>/docs/decisions/<YYYY-MM-DD>-<slug>.html
 ```
 
 - 検査が 0 件になるまで直してから生成する。`--ledger` を付けると、台帳にある DECISION への関係も検査する。

@@ -37,4 +37,10 @@ try {
   console.error('ledger check failed; restored the ledger. Record the drafts these depend on too, or fix the drafts.');
   process.exit(1);
 }
-for (const id of ids) console.log(`${before.get(`${id}.md`) == null ? 'added' : 'updated'} ${id}${read(draft, `${id}.figure.html`) != null ? ' (with figure)' : ''}`);
+const verb = (id) => {
+  const was = before.get(`${id}.md`);
+  if (was == null) return 'added';
+  const same = [`${id}.md`, `${id}.figure.html`].every((f) => (before.get(f) ?? null) === read(ledger, f));
+  return same ? 'unchanged' : 'updated';
+};
+for (const id of ids) console.log(`${verb(id)} ${id}${read(draft, `${id}.figure.html`) != null ? ' (with figure)' : ''}`);

@@ -5,7 +5,7 @@ DECISION を図で書ききるための決まり。図の中身はセッショ�
 ## 置き場所と流れ
 
 1. 図を描くかを決める（「描くか」）。
-2. 型を選ぶ（「型」）。1 つの図に複数の型を混ぜない。1 件の DECISION に複数の型が要る時は、`<svg>` を型ごとに分けて並べる。
+2. 型を選ぶ（「型」）。1 つの図に複数の型を混ぜない。1 件の DECISION に複数の型が要る時は、`<svg>` を型ごとに分けて並べる（`writeFigure(path, [f1, f2])`。id には自動で `-1`・`-2` が付く）。
 3. `scripts/figure.mjs` で SVG を組み、`<draft>/<ID>.figure.html` に書き出す。組むための script は scratchpad に置き、台帳には入れない。正本は `<ID>.figure.html` だけ。
 4. `check-decision.mjs` を通し、`render.mjs` で生成し、撮って見る（「確かめ方」）。
 
@@ -99,7 +99,7 @@ writeFigure('<draft>/premise-heading.figure.html', [f]);
 - 部品が `viewBox` の外に出る
 - 部品どうしが重なる（`frame` の中に置いた部品は除く）
 - 文字が箱・札・マスに収まらない
-- `title` が無い
+- `title` か `height` が無い
 
 例外が出たら、文言を縮めるか位置を動かす。`figure.mjs` で描けない形は SVG を直接書いてよい。その場合も class と検査は同じ。
 
@@ -138,12 +138,13 @@ C="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 for t in light dark; do
   (printf '<!doctype html><html data-theme="%s"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">' $t; cat <page.html>) > <scratchpad>/page-$t.html
   "$C" --headless=new --disable-gpu --hide-scrollbars --window-size=900,6000 --screenshot=<scratchpad>/page-$t-900.png "file://<scratchpad>/page-$t.html"
+  printf '<!doctype html><body style="margin:0"><iframe src="page-%s.html" width="390" height="6000" style="border:0"></iframe>' $t > <scratchpad>/phone-$t.html
+  "$C" --headless=new --disable-gpu --hide-scrollbars --window-size=500,6000 --screenshot=<scratchpad>/page-$t-390.png "file://<scratchpad>/phone-$t.html"
 done
-printf '<!doctype html><body style="margin:0"><iframe src="page-light.html" width="390" height="6000" style="border:0"></iframe>' > <scratchpad>/phone.html
-"$C" --headless=new --disable-gpu --hide-scrollbars --window-size=500,6000 --screenshot=<scratchpad>/page-390.png "file://<scratchpad>/phone.html"
 ```
 
 - Chrome の headless は窓を約 500px より狭くできない。390px は iframe で包んで撮る。
+- ページは Google Fonts を読む。network が無いとシステムのフォントで描かれ、文字の幅が変わる。撮る時は network につながった状態で撮る。
 - 長いページは `sips -c <高さ> <幅> --cropOffset <y> 0` で切ってから読む。
 
 見ること:

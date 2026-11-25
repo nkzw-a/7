@@ -30,6 +30,6 @@ AI が DECISION を読むときの早見表 `CLAUDE.md`（`AGENTS.md` はその 
 
 ## 下書き・ページ・台帳化
 
-このフォルダに書くのは、ユーザーが台帳化を許可した DECISION だけ。議論中の DECISION は台帳の外の下書き（`~/.claude/decisions/<YYYY-MM-DD>-<slug>/`）に置き、その作業だけのページを下書きから生成して議論する。手順は `decision` skill。
+このフォルダに書くのは、ユーザーが台帳化を許可した DECISION だけ。議論中の DECISION は台帳の外の下書き（`decision` skill の `<home>/decisions/<YYYY-MM-DD>-<slug>/`。repo の外）に置き、その作業だけのページを下書きから生成して議論する。手順は `decision` skill。
 
 ページは生成物で、HTML は手で直さない。

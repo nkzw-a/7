@@ -12,7 +12,7 @@ DECISION 真偽が決まらない語と、同じ意味の別名を使わない
 PREMISE
   P1 FACT  retrospective skill は insight の when を「判断する時点で観測できる条件」で書き、
            「注意深く」「適切に」を不可としている
-           SOURCE ~/.agents/skills/retrospective/SKILL.md
+           SOURCE retrospective skill の SKILL.md
   P2 FACT  OpenSpec は観測できない要件（「gracefully に扱う」）を悪い例とする
            SOURCE Fission-AI/OpenSpec docs/writing-specs.md
 

@@ -1,6 +1,7 @@
 ---
 id: pr-review
 inScheme: activity
+broader: [code-review]
 ---
 
 # PR Review / PR レビュー
