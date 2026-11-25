@@ -1,0 +1,51 @@
+<svg viewBox="0 0 760 300" role="img" aria-labelledby="decision-frontmatter-t">
+<title id="decision-frontmatter-t">識別子・状態・関係は frontmatter に書き、囲みには見出し行から書く</title>
+<defs><marker id="decision-frontmatter-mmu" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="hd"/></marker><marker id="decision-frontmatter-mink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="hd-ink"/></marker><marker id="decision-frontmatter-mok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="hd-ok"/></marker><marker id="decision-frontmatter-mng" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="hd-ng"/></marker></defs>
+<path d="M432 90 L524 90" class="ar-ink" marker-end="url(#decision-frontmatter-mink)"/>
+<rect x="462" y="70" width="32" height="16" class="mask"/>
+<text x="478" y="82" text-anchor="middle" class="ts c-ink">表示</text>
+<g>
+<rect x="12" y="36" width="420" height="112" rx="8" class="bx-ink"/>
+<text x="28" y="60" class="t c-ink">frontmatter（--- … ---）</text>
+</g>
+<text x="12" y="24" class="lane c-ink">ファイル（R1）</text>
+<g>
+<rect x="28" y="80" width="48" height="28" rx="14" class="bx-ink"/>
+<text x="52" y="98" text-anchor="middle" class="tm c-ink">id</text>
+</g>
+<g>
+<rect x="84" y="80" width="80" height="28" rx="14" class="bx-ink"/>
+<text x="124" y="98" text-anchor="middle" class="tm c-ink">status</text>
+</g>
+<g>
+<rect x="172" y="80" width="164" height="28" rx="14" class="bx"/>
+<text x="254" y="98" text-anchor="middle" class="tm">agreedBy・agreedOn</text>
+</g>
+<g>
+<rect x="28" y="114" width="292" height="28" rx="14" class="bx"/>
+<text x="174" y="132" text-anchor="middle" class="tm">partOf・related・dependsOn・replaces</text>
+</g>
+<text x="380" y="98" text-anchor="start" class="ts c-ink">R2・R4</text>
+<text x="380" y="132" text-anchor="start" class="ts c-ink">R5</text>
+<g>
+<rect x="12" y="164" width="420" height="56" rx="6" class="bx"/>
+<text x="222" y="188" text-anchor="middle" class="t">```text の囲み</text>
+<text x="222" y="206" text-anchor="middle" class="ts">1 行目は DECISION の見出し行</text>
+</g>
+<g>
+<rect x="524" y="56" width="224" height="56" rx="6" class="bx-ink"/>
+<text x="636" y="80" text-anchor="middle" class="t c-ink">ページのカードの header</text>
+<text x="636" y="98" text-anchor="middle" class="ts">関係はここに出る</text>
+</g>
+<text x="12" y="252" class="lane c-ng">却下した形</text>
+<g>
+<rect x="12" y="260" width="420" height="36" rx="6" class="bx-ng"/>
+<text x="222" y="283" text-anchor="middle" class="t c-ng">囲みにも ID 行・STATUS 行を書く  R6・X1</text>
+</g>
+<text x="524" y="172" class="lane c-ng">却下した形</text>
+<g>
+<rect x="524" y="184" width="224" height="56" rx="6" class="bx-ng"/>
+<text x="636" y="208" text-anchor="middle" class="t c-ng">本文から関係を引く</text>
+<text x="636" y="226" text-anchor="middle" class="ts">SOURCE・BY を読む X2</text>
+</g>
+</svg>

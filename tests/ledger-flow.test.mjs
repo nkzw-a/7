@@ -1,0 +1,147 @@
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { after, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const script = (rel) => fileURLToPath(new URL(rel, import.meta.url));
+const where = script('../skills/retrospective/scripts/where.mjs');
+const init = script('../skills/retrospective/scripts/init.mjs');
+const apply = script('../skills/retrospective/scripts/apply.mjs');
+const check = script('../skills/retrospective/scripts/check-glossary.mjs');
+const recall = script('../skills/ledger-recall/scripts/recall.mjs');
+const decision = (name) => script(`../skills/decision/scripts/${name}.mjs`);
+
+const tmp = realpathSync(mkdtempSync(join(tmpdir(), 'retro-flow-')));
+after(() => rmSync(tmp, { recursive: true, force: true }));
+const env = { ...process.env, AGENT_LEDGER_DIR: '', HOME: join(tmp, 'home') };
+mkdirSync(env.HOME);
+const node = (args, cwd = tmp) => spawnSync(process.execPath, args, { cwd, env, encoding: 'utf8' });
+const field = (out, key) => new RegExp(`^${key}: (.*)$`, 'm').exec(out)?.[1];
+const git = (cwd, ...args) => execFileSync('git', ['-C', cwd, ...args], { env, stdio: 'ignore' });
+
+const repo = join(tmp, 'repo');
+mkdirSync(repo);
+git(repo, 'init', '-q', '-b', 'main');
+git(repo, '-c', 'user.email=t@example.com', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', 'init');
+git(repo, 'worktree', 'add', '-q', join(tmp, 'wt'), '-b', 'feature');
+
+test('every worktree of a repo resolves to one ledger, so recall reads what retro wrote from another worktree', () => {
+  const fromMain = field(node([where, '--cwd', repo]).stdout, 'root');
+  const fromWorktree = field(node([where, '--cwd', join(tmp, 'wt')]).stdout, 'root');
+  assert.equal(fromMain, join(repo, '.agent-ledger'));
+  assert.equal(fromWorktree, fromMain);
+});
+
+test('where.mjs still prints when run through the ~/.claude/skills symlink the README installs', () => {
+  const link = join(tmp, 'linked-skill');
+  symlinkSync(dirname(dirname(where)), link);
+  assert.equal(field(node([join(link, 'scripts/where.mjs'), '--cwd', repo]).stdout, 'root'), join(repo, '.agent-ledger'));
+});
+
+test('a repo config moves the ledger, and AGENT_LEDGER_DIR overrides it', () => {
+  writeFileSync(join(repo, '.agent-ledger.json'), JSON.stringify({ dir: 'docs/ledger' }));
+  try {
+    assert.equal(field(node([where, '--cwd', join(tmp, 'wt')]).stdout, 'root'), join(repo, 'docs/ledger'));
+    const pinned = spawnSync(process.execPath, [where, '--cwd', repo], { env: { ...env, AGENT_LEDGER_DIR: join(tmp, 'pinned') }, encoding: 'utf8' });
+    assert.equal(field(pinned.stdout, 'root'), join(tmp, 'pinned'));
+  } finally {
+    rmSync(join(repo, '.agent-ledger.json'));
+  }
+});
+
+test('outside any repo the ledger falls back to the home directory and is written directly', () => {
+  const outside = join(tmp, 'plain');
+  mkdirSync(outside);
+  const out = node([where, '--cwd', outside]).stdout;
+  assert.equal(field(out, 'root'), join(env.HOME, '.agent-ledger'));
+  assert.equal(field(out, 'ledger-repo'), 'none');
+});
+
+test('a fresh ledger goes from init through apply to recall', () => {
+  assert.equal(node([init, join(repo, '.agent-ledger')]).status, 0);
+  assert.match(field(node([where, '--cwd', repo]).stdout, 'retrospectives'), /\(exists\)$/);
+  const ledger = join(repo, '.agent-ledger', 'retrospectives');
+
+  const retro = join(ledger, '2026-01-15-sample.md');
+  writeFileSync(retro, `# sample
+
+## Activities
+
+- L1–L9 \`implementation\`: sample
+
+## 既存 insight の採点
+
+## 次のタスクへの insight
+
+### 失敗したテストは先に単体で再実行する
+- id: rerun-failing-test-alone
+- activity: implementation
+- when: テストスイートの 1 件だけが落ちた
+- do: その 1 件だけを先に再実行して再現を確かめる
+- because: 全体を何度も回して時間を失った
+- 証跡: L3
+- 台帳との差分: 新規
+- 判断: 採用
+
+## Terminology / Ontology
+`);
+  const lint = node([check, retro]);
+  assert.equal(lint.status, 0, lint.stdout + lint.stderr);
+  const applied = node([apply, retro]);
+  assert.equal(applied.status, 0, applied.stderr);
+  assert.equal(node([check, ledger]).status, 0);
+  assert.match(readFileSync(join(ledger, 'history.tsv'), 'utf8'), /2026-01-15-sample\trerun-failing-test-alone\t生成/);
+
+  const recalled = node([recall, '--activity', 'implementation'], join(tmp, 'wt'));
+  assert.equal(recalled.status, 0, recalled.stderr);
+  assert.match(recalled.stdout, /rerun-failing-test-alone/);
+});
+
+test('a gitignored ledger is written directly, so the skill does not offer a PR that would carry nothing', () => {
+  const ignoredRepo = join(tmp, 'ignored');
+  mkdirSync(ignoredRepo);
+  git(ignoredRepo, 'init', '-q');
+  writeFileSync(join(ignoredRepo, '.gitignore'), '.agent-ledger/\n');
+  assert.equal(field(node([where, '--cwd', ignoredRepo]).stdout, 'ledger-repo'), 'none');
+  writeFileSync(join(ignoredRepo, '.gitignore'), '');
+  assert.equal(field(node([where, '--cwd', ignoredRepo]).stdout, 'ledger-repo'), ignoredRepo);
+});
+
+test('decision finds the seeded ledger from a worktree, records an approved draft, and recall links it', () => {
+  const decisions = join(repo, '.agent-ledger', 'decisions');
+  const wt = join(tmp, 'wt');
+  assert.equal(node([decision('check-decision')], wt).status, 0, 'seeded notation DECISIONs must pass their own checks');
+  assert.equal(node([decision('notation'), '--check'], wt).status, 0, 'seeded CLAUDE.md must match the seeded DECISIONs');
+
+  const draft = join(tmp, 'draft');
+  mkdirSync(draft);
+  writeFileSync(join(draft, 'sample-choice.md'), `---
+id: sample-choice
+status: proposed
+dependsOn: [strength-words]
+---
+
+\`\`\`text
+DECISION 失敗したテストは単体で再実行してから直す
+
+RULE
+  R1 SHOULD  1 件だけ落ちたら、その 1 件を先に再実行する
+\`\`\`
+`);
+  writeFileSync(join(draft, 'sample-choice.figure.html'), '<svg viewBox="0 0 760 120"><rect class="bx-ok" x="10" y="10" width="200" height="60"/><text x="20" y="44" class="t">単体で再実行する R1</text></svg>\n');
+  const recorded = node([decision('record'), draft, '--ledger', decisions, '--ids', 'sample-choice'], wt);
+  assert.equal(recorded.status, 0, recorded.stdout + recorded.stderr);
+  const recalled = node([recall, '--id', 'sample-choice'], wt);
+  assert.equal(recalled.status, 0, recalled.stderr);
+  assert.match(recalled.stdout, /\[proposed\] sample-choice/);
+  assert.match(recalled.stdout, /dependsOn → strength-words/);
+
+  const page = join(tmp, 'page.html');
+  const rendered = node([decision('render'), '--dir', decisions, '--all', '--out', page], wt);
+  assert.equal(rendered.status, 0, rendered.stderr);
+  assert.match(readFileSync(page, 'utf8'), /id="sample-choice">\s*<header>[\s\S]*?<\/header>\s*<figure class="fig" id="sample-choice-fig" aria-label="sample-choice の図">\s*<svg viewBox="0 0 760 120">/,
+    'the recorded figure must reach the ledger and sit under its card header');
+});
