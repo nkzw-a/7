@@ -28,6 +28,8 @@ export function repoOf(cwd) {
   return { root, baseBranch: head?.replace(/^origin\//, '') ?? git(root, 'branch', '--show-current') };
 }
 
+const expandHome = (p) => (p === '~' || p.startsWith('~/') ? join(homedir(), p.slice(1)) : p);
+
 function readConfig(path) {
   try {
     return JSON.parse(readFileSync(path, 'utf8')).dir;
@@ -41,11 +43,11 @@ function readConfig(path) {
 export function resolveRoot({ root, cwd = process.cwd(), env = process.env, here = false } = {}) {
   const repo = repoOf(cwd);
   const pick = (path, source) => {
-    let abs = resolve(cwd, path);
+    let abs = resolve(cwd, expandHome(path));
     const rel = repo && relative(repo.root, abs);
-    const inRepo = rel !== undefined && rel !== '' && !rel.startsWith('..') && !isAbsolute(rel);
+    const inRepo = rel !== undefined && !rel.startsWith('..') && !isAbsolute(rel);
     if (here && inRepo) abs = join(git(cwd, 'rev-parse', '--show-toplevel') ?? repo.root, rel);
-    return { root: abs, source, repo, relative: inRepo ? rel : undefined, ...paths(abs) };
+    return { root: abs, source, repo, ...paths(abs) };
   };
   if (root) return pick(root, '--root');
   if (env[ENV]) return pick(env[ENV], ENV);
@@ -53,7 +55,7 @@ export function resolveRoot({ root, cwd = process.cwd(), env = process.env, here
     const config = join(repo.root, CONFIG_FILE);
     if (existsSync(config)) {
       const configured = readConfig(config);
-      if (configured) return pick(isAbsolute(configured) ? configured : join(repo.root, configured), config);
+      if (configured) return pick(isAbsolute(expandHome(configured)) ? configured : join(repo.root, configured), config);
     }
     return pick(join(repo.root, DEFAULT_SUBDIR), 'default (repo)');
   }
@@ -79,9 +81,11 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
   const tracked = ledgerRepo && !ignored;
   console.log(`root: ${r.root}`);
   console.log(`source: ${r.source}${args.includes('--here') ? ' (--here)' : ''}`);
-  console.log(`relative: ${r.relative ?? 'none (outside the repo)'}`);
   console.log(`retrospectives: ${r.retrospectives} (${isLedger(r.retrospectives) ? 'exists' : 'missing'})`);
   console.log(`decisions: ${r.decisions} (${existsSync(join(r.decisions, 'README.md')) ? 'exists' : 'missing'})`);
+  const top = tracked ? git(near, 'rev-parse', '--show-toplevel') ?? ledgerRepo.root : undefined;
+  const rel = tracked ? relative(top, r.root) || '.' : undefined;
   console.log(`ledger-repo: ${tracked ? ledgerRepo.root : 'none'}`);
+  console.log(`relative: ${rel ?? 'none'}`);
   console.log(`base-branch: ${tracked ? ledgerRepo.baseBranch : 'none'}`);
 }

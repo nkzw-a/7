@@ -204,3 +204,34 @@ RULE
   assert.doesNotMatch(out, /"code-reviewer"/);
   assert.match(out, /"missing-decision" is not a decision/);
 });
+
+test('a personal ledger kept in its own git repo is shared by every work repo, and PR mode works inside that ledger repo', () => {
+  const personal = join(tmp, 'personal-ledger');
+  mkdirSync(personal);
+  git(personal, 'init', '-q', '-b', 'main');
+  git(personal, '-c', 'user.email=t@example.com', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', 'init');
+  const other = join(tmp, 'other-repo');
+  mkdirSync(other);
+  git(other, 'init', '-q', '-b', 'main');
+  const shared = { ...env, AGENT_LEDGER_DIR: personal };
+  const run = (args) => spawnSync(process.execPath, args, { env: shared, encoding: 'utf8' }).stdout;
+  assert.equal(field(run([where, '--cwd', repo]), 'root'), personal);
+  assert.equal(field(run([where, '--cwd', other]), 'root'), personal);
+  assert.equal(field(run([where, '--cwd', repo]), 'ledger-repo'), personal);
+
+  const prWt = join(personal, '.claude', 'worktrees', 'retro-y');
+  git(personal, 'worktree', 'add', '-q', '-b', 'retro/y', prWt, 'main');
+  assert.equal(field(run([where, '--cwd', prWt, '--here']), 'root'), prWt);
+  assert.equal(field(run([where, '--cwd', repo, '--here']), 'root'), personal, '--here from a work repo must not move a ledger that lives elsewhere');
+});
+
+test('a ~ in AGENT_LEDGER_DIR or .agent-ledger.json means the home directory, not a folder named ~', () => {
+  const tilde = spawnSync(process.execPath, [where, '--cwd', repo], { env: { ...env, AGENT_LEDGER_DIR: '~/notes/ledger' }, encoding: 'utf8' });
+  assert.equal(field(tilde.stdout, 'root'), join(env.HOME, 'notes', 'ledger'));
+  writeFileSync(join(repo, '.agent-ledger.json'), JSON.stringify({ dir: '~/notes/ledger' }));
+  try {
+    assert.equal(field(node([where, '--cwd', repo]).stdout, 'root'), join(env.HOME, 'notes', 'ledger'));
+  } finally {
+    rmSync(join(repo, '.agent-ledger.json'));
+  }
+});

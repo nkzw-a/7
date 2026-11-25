@@ -28,7 +28,20 @@ node <retro-dir>/scripts/where.mjs --cwd <cwd>
 
 同じ repo の worktree はどれも同じ `<ROOT>` になる。出力の `root:`・`retrospectives:`・`decisions:` を使う。`relative:` は repo root から見た `<ROOT>` の位置。`--cwd` の path が消えている（worktree を片付けた後など）と止まるので、同じ repo の残っている checkout を渡す。
 
-`AGENT_LEDGER_DIR`・`--root`・`.agent-ledger.json` の相対 path は、それぞれ `--cwd`・`--cwd`・repo root から解決する。
+`AGENT_LEDGER_DIR`・`--root`・`.agent-ledger.json` の相対 path は、それぞれ `--cwd`・`--cwd`・repo root から解決する。`~/` はホームフォルダになる。
+
+### 台帳の持ち方
+
+| 持ち方 | 設定 | 台帳 |
+|:---|:---|:---|
+| repo ごとに分ける（既定） | なし | 各 repo の `.agent-ledger/`。repo の外で作業した分は `~/.agent-ledger/` |
+| 全 repo で 1 つの台帳にする | 環境変数 `AGENT_LEDGER_DIR=~/ledger` など（shell の設定に書く） | どの repo・フォルダから使っても同じ台帳 |
+| 一部の repo だけ別の場所にする | その repo の root に `.agent-ledger.json`（`{"dir": "~/ledger"}` など）。repo に commit したくなければ `.git/info/exclude` に足す | その repo だけ指定の台帳、他は既定 |
+
+- 1 つの台帳を複数の repo で使うと、glossary・insight・DECISION も全 repo で共有になる。repo 固有の用語は `scopeNote` か定義に、どの repo の用語かを書く。
+- RETRO のファイル名は `YYYY-MM-DD-<slug>.md` なので、共有の台帳では slug に repo 名を入れて重ならないようにする（例: `2026-01-15-web-checkout-redesign`）。
+- 共有の台帳を git の repo にすると、別の PC への持ち運びと履歴が残る。その repo に `origin` があれば 2 の PR モードも選べる。PR モードの worktree はその台帳の repo の中に作られる。
+- 同じ台帳に 2 つのセッションが同時に書き込むと、`history.tsv` の行の順が混ざりうる。同時に retrospective を回さない。
 
 ## 2. 書き込み方を決める
 

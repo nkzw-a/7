@@ -160,7 +160,7 @@ node <skill-dir>/../ledger-recall/scripts/recall.mjs --dir <LEDGER> --activity <
 
 ### 回ごとの記録
 
-`<LEDGER>/YYYY-MM-DD-{kebab-slug}.md` を 1 ファイル書く（以下 RETRO）。HTML は作らない。日付は digest の先頭の `# root: start` 行の日付（ローカル時刻）。
+`<LEDGER>/YYYY-MM-DD-{kebab-slug}.md` を 1 ファイル書く（以下 RETRO）。HTML は作らない。日付は digest の先頭の `# root: start` 行の日付（ローカル時刻）。同じ名前のファイルが既にあれば上書きせず、slug を変える。複数の repo で共有している台帳（LEDGER.md の「台帳の持ち方」）では、slug に repo 名を入れる。
 
 中身（この順）:
 
