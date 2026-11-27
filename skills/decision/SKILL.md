@@ -92,7 +92,7 @@ node <skill-dir>/../ledger-recall/scripts/recall.mjs --about <term-id>
 - 本文で他の DECISION の定義や結論を使ったら、frontmatter の `dependsOn` に書く。`partOf`・`related` はユーザーと決めたものだけ張る（`decision-frontmatter`）。関係の先は台帳か `<draft>` にある ID にする。
 - 1 で読み出した insight のうち、その DECISION の判断を実際に変えたものだけを frontmatter の `informedBy` に書く（`decision-informed-by`）。読み出しただけの insight は書かない。
 - その DECISION が決めている対象の用語があれば、frontmatter の `about` に glossary の term の id を書く（`ledger-recall`）。glossary に無い用語は指さない。用語を足すのは retrospective skill の役目。
-- 文だけでは読み取りにくい DECISION（流れ・今と決定後の差・組み合わせの表・持ち主の移動など）には、概念図を `<draft>/<ID>.figure.html` に書く。ユーザーに図を求められたら全件に書く。書き方は [references/figures.md](references/figures.md)。図は RULE の言い換えで、DECISION に無いことを図に足さない。
+- どの DECISION にも概念図を `<draft>/<ID>.figure.html` に書くことを推奨する。描かなかった DECISION は、返信にその ID と理由を書く。書き方は [references/figures.md](references/figures.md)。図は RULE の言い換えで、DECISION に無いことを図に足さない。
 
 ### 5. 検査・生成・公開
 

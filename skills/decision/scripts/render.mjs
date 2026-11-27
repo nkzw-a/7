@@ -26,13 +26,27 @@ const words = [...cls.keys()].sort((a, b) => b.length - a.length);
 const WORD_RE = new RegExp(`(^|[^A-Za-z0-9_\\-])(${words.map((w) => w.replace(/-/g, '\\-')).join('|')})(?![A-Za-z0-9_\\-])`, 'g');
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-function paint(line) {
-  const m = /^(\s*)(--.*)$/.exec(line);
+function paint(seg, line = seg) {
+  const m = /^(\s*)(--.*)$/.exec(seg);
   if (m) return m[1] + `<span class="c">${esc(m[2])}</span>`;
-  return esc(line).replace(WORD_RE, (_, pre, w) => {
+  return esc(seg).replace(WORD_RE, (_, pre, w) => {
     const c = w === 'THEN' ? (/^\s*THEN\b/.test(line) ? 'k' : 'o') : cls.get(w);
     return `${pre}<span class="${c}">${w}</span>`;
   });
+}
+
+function headOf(line) {
+  const indent = /^\s*/.exec(line)[0];
+  if (/^\s*--/.test(line)) return indent;
+  const cols = /^\s*\S.*?\s{2,}(?=\S)/.exec(line);
+  if (cols && cols[0].length <= 40) return cols[0];
+  const first = /^\s*\S{1,20}\s+(?=\S)/.exec(line);
+  return first ? first[0] : indent;
+}
+
+function lineHtml(line) {
+  const head = headOf(line);
+  return `<span class="hd">${paint(head, line)}</span><span class="bd">${paint(line.slice(head.length), line)}</span>`;
 }
 
 function lineIds(id, lines) {
@@ -92,7 +106,7 @@ function figureOf(r) {
 const articles = recs
   .map((r) => {
     const lids = lineIds(r.fileId, r.lines);
-    const body = r.lines.map((l, i) => `<div class="ln" id="${lids[i]}">${paint(l)}</div>`).join('');
+    const body = r.lines.map((l, i) => `<div class="ln" id="${lids[i]}">${lineHtml(l)}</div>`).join('');
     const s = state(r);
     const figure = figureOf(r);
     return `<article class="dec${s === 'agreed' ? ' agreed' : ''}" id="${r.fileId}">

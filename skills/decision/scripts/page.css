@@ -68,7 +68,9 @@ a{color:var(--ink)}
 .ref dd{margin:0;min-width:0}
 .chip.insight{background:var(--warn-soft);color:var(--warn)}
 .code{font-variant-ligatures:none}
-.code .ln{white-space:pre;min-height:1.75em;padding-inline:4px;margin-inline:-4px;border-radius:2px}
+.code .ln{display:flex;min-height:1.75em;padding-inline:4px;margin-inline:-4px;border-radius:2px}
+.code .ln .hd{flex:none;white-space:pre}
+.code .ln .bd{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .code .ln:target{background:var(--ink-soft)}
 .fig{min-width:0;margin:0;padding:18px 22px 14px;border-bottom:1px solid var(--rule);background:var(--paper);display:flex;flex-direction:column;gap:8px;overflow-x:auto}
 .fig svg{min-width:600px;max-width:100%;width:100%;height:auto;display:block;overflow:visible}
