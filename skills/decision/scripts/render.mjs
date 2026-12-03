@@ -145,7 +145,7 @@ const html = `<title>${esc(title)}</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPMincho:wght@400;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Sans+Math&family=JetBrains+Mono:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Noto+Serif+JP:wght@400&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Sans+Math&display=swap">
 <style>
 ${readFileSync(join(here, 'page.css'), 'utf8')}</style>
 
@@ -155,7 +155,7 @@ ${readFileSync(join(here, 'page.css'), 'utf8')}</style>
   <span class="eyebrow">Decision log · ${recs.length} 件（agreed ${count('agreed')} / proposed ${count('proposed')}）</span>
   <h1>${esc(title)}</h1>
   <p class="lead">${all ? 'DECISION の台帳の全件から生成したページ。' : 'この作業で議論している DECISION の下書きから生成したページ。台帳に書くのは、ユーザーが許可したものだけ。'}このページにない DECISION への関係は、リンクにせず ID だけを出している。</p>
-  <div class="legend"><span><b class="k">青</b> ブロックの語・証明の語</span><span><b class="s">橙</b> 強さの語</span><span><b class="o">緑</b> 記号語</span><span>${chip('agreed')} 合意済み</span><span>${chip('proposed')} 提案中</span></div>
+  <div class="legend"><span><b class="k">墨の太字</b> ブロックの語・証明の語</span><span><b class="s">橙</b> 強さの語</span><span><b class="o">灰の太字</b> 記号語</span><span>${chip('agreed')} 合意済み</span><span>${chip('proposed')} 提案中</span></div>
 </header>
 
 <section style="display:flex;flex-direction:column;gap:12px">
