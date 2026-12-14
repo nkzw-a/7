@@ -68,7 +68,22 @@ export function parseListRecords(file, section) {
     lines = lines.slice(start + 1, end < 0 ? undefined : end);
   }
   const records = [];
+  // 表の 1 行も 1 件として読む（採点のように件数が多い節を 1 件 1 行で書くため）。
+  // 1 列目が見出し（id）、残りの列は見出し行の名前を key にする
+  let columns = null;
+  const cells = (l) => l.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
   for (const l of lines) {
+    if (l.trim().startsWith('|')) {
+      const row = cells(l);
+      if (!columns) columns = row;
+      else if (!row.every((c) => /^:?-+:?$/.test(c))) {
+        const fields = new Map();
+        columns.slice(1).forEach((key, i) => row[i + 1] && fields.set(key, row[i + 1]));
+        records.push({ file, head: row[0].replace(/^`|`$/g, ''), fields });
+      }
+      continue;
+    }
+    columns = null;
     if (l.startsWith('### ')) {
       records.push({ file, head: l.slice(4).trim(), fields: new Map() });
       continue;

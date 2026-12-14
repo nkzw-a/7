@@ -100,6 +100,43 @@ test('a fresh ledger goes from init through apply to recall', () => {
   assert.match(recalled.stdout, /rerun-failing-test-alone/);
 });
 
+// 採点は件数が多いので 1 件 1 行の表で書ける。見出しの記録と同じく lint・apply を通り、history に残る
+test('scores written as a one-row-per-insight table are linted and applied like heading records', () => {
+  const ledger = join(repo, '.agent-ledger', 'retrospectives');
+  const retro = join(ledger, '2026-01-16-table.md');
+  const write = (row) =>
+    writeFileSync(retro, `# table
+
+## Activities
+
+- L1–L9 \`implementation\`: sample
+
+## 次のタスクへの insight
+
+## Terminology / Ontology
+
+## 既存 insight の採点
+
+| insight | 判定 | 証跡 | 判断 |
+|:---|:---|:---|:---|
+${row}
+`);
+
+  write('| `rerun-failing-test-alone` | 効いた |  | 採用 |');
+  assert.notEqual(node([check, retro]).status, 0, 'a 効いた score without 証跡 must still fail in table form');
+
+  write('| `rerun-failing-test-alone` | 効いた | L4 | 採用 |');
+  const lint = node([check, retro]);
+  assert.equal(lint.status, 0, lint.stdout + lint.stderr);
+  const applied = node([apply, retro]);
+  assert.equal(applied.status, 0, applied.stderr);
+  assert.match(readFileSync(join(ledger, 'history.tsv'), 'utf8'), /2026-01-16-table\trerun-failing-test-alone\t効いた/);
+  const after = readFileSync(retro, 'utf8');
+  assert.match(after, /^- 採点: `rerun-failing-test-alone` 効いた（証跡: L4）$/m);
+  assert.doesNotMatch(after, /^\| `rerun-failing-test-alone`/m, 'the table is replaced by the result lines');
+  assert.equal(node([check, ledger]).status, 0);
+});
+
 test('a gitignored ledger is written directly, so the skill does not offer a PR that would carry nothing', () => {
   const ignoredRepo = join(tmp, 'ignored');
   mkdirSync(ignoredRepo);
